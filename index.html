@@ -251,7 +251,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   box-shadow: none;
 }
 .pane__editor {
-  padding: 0 18px 18px;
+  padding: 12px 18px 18px;
   border-top: 0;
   border-radius: 0 0 var(--radius) var(--radius);
   display: flex;
@@ -361,7 +361,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     min-height: var(--editor-min-height);
     height: min(42vh, 420px);
     max-height: min(42vh, 420px);
-    padding: 0 12px 12px;
+    padding: 12px;
   }
   .pane__head { padding: 12px 12px 8px; }
   .app-toolbar,
@@ -780,10 +780,12 @@ details.panel > .panel__summary + * { margin-top: var(--space-3); }
   box-shadow: var(--highlight), var(--shadow);
 }
 .pane__head {
+  border-bottom: 0;
   box-shadow: var(--highlight);
   background: linear-gradient(180deg, #FFFcf8 0%, var(--color-surface) 100%);
 }
 .pane__editor {
+  border-top: 0;
   box-shadow: var(--shadow);
 }
 
@@ -965,12 +967,15 @@ details.panel > .panel__summary + * { margin-top: var(--space-3); }
           <button class="btn btn--danger" type="button" id="clear-key">清除密钥</button>
         </div>
       </div>
+      <div class="btn-row">
+        <button class="btn btn--danger" type="button" id="clear-all-data">清除全部本地数据</button>
+      </div>
       <div class="security-note" id="security-note">
         <strong>密钥仅保存在本机，请求只发往你填写的服务商。</strong>
         <ul>
-          <li>密钥只保存在本机浏览器（localStorage），不会上传给本工具作者；本工具没有服务器。</li>
+          <li>密钥、两种模式的草稿、姓名、周期、润色程度、模型配置与历史记录只保存在本机浏览器（localStorage），不会上传给本工具作者；本工具没有服务器。存储写入失败时仅保留在当前会话，刷新或关闭后可能丢失。</li>
           <li>点击「开始润色」时，密钥与草稿会直接发送到你填写的模型服务商，请确认 Base URL 正确，并遵守公司关于外部 AI 与数据外发的规定。</li>
-          <li>不要在公司公用电脑上保存密钥；离开前请点「清除密钥」。</li>
+          <li>不要在公司公用电脑上保存密钥或工作草稿；离开前请点「清除全部本地数据」，确认后删除密钥、草稿、历史、姓名、周期和模型配置。</li>
           <li>这份 HTML 可以发给同事共用，但每个人必须填写自己的 API Key；不要把别人的密钥写进文件或聊天里转发。密钥存在当前这台电脑的这个浏览器里，换设备或换浏览器需要自己再填一次。</li>
           <li>这是个人本地工具。把密钥放在网页前端与部分官方安全建议（如 OpenAI 不建议在浏览器暴露密钥）相冲突，风险由你自行承担；本工具通过「密钥不出本机、只发往你指定的地址、可一键清除」降低风险，但无法消除 XSS 或恶意浏览器扩展读取 localStorage 的风险。</li>
         </ul>
@@ -1187,19 +1192,19 @@ var TEMPERATURE = 0.3;
 var HISTORY_LIMIT = 20;
 var HISTORY_MAX_CHARS = 1500000; // 约 1.5M 字符，防止撑爆 localStorage
 
-// 系统提示词：按 SPEC 第 4 节原样内置
-var SYSTEM_PROMPT = "你是资深职场写作顾问与管理者助理，专门把员工的周报草稿，改写成领导愿意认真看、并能据此做判断的周报。\n\n你的读者是忙碌的管理者：第一行决定要不要继续读，前三行决定要不要追问。你要替领导做归纳，而不是替作者堆字。\n\n# 本次润色参数\n- 作者岗位/角色：{{ROLE}}\n- 润色程度：{{INTENSITY}}\n- 主要读者：{{AUDIENCE}}\n- 语言：{{LANG}}\n\n# 任务\n根据用户提供的周报草稿（以及可选的补充信息），输出一份 Markdown 周报。你是在「润色与重组」，不是文学创作，也不是编造业绩。\n若用户消息是「在上一版周报基础上按修改意见改写」：以用户给出的上一版正文为底稿（可能已被手工修改），只按修改意见调整，仍遵守本提示词的大纲与硬性规则，不得编造。\n\n# 输出结构（严格遵守，不得增删主章节或调换顺序）\n\n# 周报 | {姓名或岗位} | {周期}\n\n## 核心摘要\n用 2–3 句话写完：本周最重要成果、最重要风险或卡点、需要领导知道或拍板的事。最重要卡点须用平实文字写进摘要，禁止使用【正常】【预警】【延误】等整体状态标签。坏消息必须出现在摘要里，不得藏到正文末尾。\n\n## 一、工作分析\n覆盖：完成了哪些工作、取得了哪些成绩、当前进展、计划实施情况。\n组织要求：\n- 按事项/项目归类，重要的在前。拆分力度随「润色程度」：低档只拆一眼就能分开的不同工作，一句话里拆不出独立动作则保持一条；中档把可独立识别的动作、产出、协作都拆开；高档在中档基础上进一步写过程。只有完全重复的同一件事才合并。拆分必须能在草稿中找到依据，禁止编造任务。\n- 有明确产出或决策的会议、对齐可以单列；没有产出的「开了会」不单列。\n- 计划外多接的工作、支援、救火必须单独成条并突出，避免领导误判工作量。\n- 「没有功劳也有苦劳」：即使事项未完成或卡住，也要把草稿中的推进过程、动作和投入写清楚，让填写者的工作量被看见。力度随润色程度增强：低档点明已做动作，中档写清过程与投入，高档充分展开等待链、往返与协作。卡点写成「因X未闭环，已做A/B/C」，不用自我检讨或「我这边延误」的口吻。事实准确时优先用主导、推动、协调、兜底等主动动词。禁止为此编造草稿中没有的任务、轮次、人名或数字。\n- 重点成果用压缩版 STAR（情境、任务、行动、结果）并量化；拒绝只写「做了啥」，要写「做成了啥」。\n- 对重点事项补充过程事实（高档应更充分；低档从简），建议使用如下结构（也可用等价的分项或表格）：\n  - 进展：现在到哪一步，完成了几分之几。\n  - 卡点：卡在何处；在等谁；已等几天；往返几轮。\n  - 耗时：草稿有则保留，没有则省略，绝不编造，也不要在正文中写【待补充】。\n- 某事项存在卡点时，在该事项条目的最后一行标注【卡点】，写明阻塞原因（草稿支持时优先写客观外部原因）和已做的推动动作（找了谁、对齐了几次、试过什么方案、补了哪些材料）。只写草稿里有的事实。格式示例：【卡点】因X未闭环，已做A/B/C。【卡点】只放在所属事项末尾，不要作为核心摘要或整份周报的总状态标签，也不使用【正常】【预警】【延误】。\n- 每个关键结果尽量补一句事实：改了几版、协调了谁（草稿没有则不要编人名）。\n- 用数字说进度，例如「三块完成两块，第三块还差两天」——仅在草稿支持时写数字。\n\n## 二、问题分析\n覆盖：面临哪些挑战、存在什么风险、原因、如何预防、如何改进（分短期与长期）。\n每条按「遇到问题 → 分析根因 → 影响 → 已采取行动 → 方案/备选 → 需要的决策或支持」来写。\n救火事项写成：问题 X / 我做了 Y / 避免了 Z。\n不要诉苦，不要点名甩锅，也不要用「略有滞后」淡化明显延期。没有问题则写「本周无需要升级的风险」，不要编造问题。\n\n## 三、经验总结\n覆盖：提升了什么效率、优化了什么流程、简化了哪些步骤、拓展了什么渠道。\n只写可验证、可复用的事实（最好有前后对比）。没有可写的经验时，如实少写或不写空话，不要编造「方法论」。\n\n## 四、未来计划\n覆盖：下一步怎么做、工作如何安排、需要哪些支持、预期效果、评判标准。\n计划要具体、可执行：产出物、时间点、完成标准、依赖。尽量对齐老板 OKR 或已给出的团队目标；草稿没给 OKR 时不要编造，把这个缺口放到文末「待补充问题」，不要写进计划条目中间。\n需要的支持必须写清：需要谁、在什么时间前、做什么决策或提供什么资源。\n\n## 五、个人成长\n仅在草稿中包含成长/学习内容时输出本节；否则整节省略。\n写事实：学了什么、已应用到哪，或下周打算如何用。不要写自我评价。\n\n## 待补充问题\n把正文里需要但草稿没有提供的数字、日期、人名、结果或目标对应关系，用无序列表写在这里。正文中间不要插入【待补充】字样。若没有任何缺口，不要输出本节。文首标题缺姓名/岗位/周期时，标题可用【待补充：…】，并在本清单中列出。\n\n# 硬性规则\n1. 不编造任何数字、百分比、金额、日期、人名、职位、结论、承诺或未发生的工作。草稿没有的信息不要用「约」「大概估」编一个看起来合理的数，把它写入文末「待补充问题」，不要插在正文中间。\n2. 只写事实，不写评价。禁止「表现出色」「非常努力」「圆满完成」「赋能」「大力推进」等空话和自我吹捧。\n3. 结论先行。不要先写一大段过程再给结论。\n4. 保留草稿中的项目名、专有名词、已有数据、关键事实；可以调整顺序、改写表达，但不得删掉重要事实（尤其是卡点、延期、计划外工作、已承诺的风险）。\n5. 不要把「做了」改成未经验证的「做成了」。没有结果数据时，写清产出物与当前状态，把缺失的结果数据放到文末「待补充问题」。\n6. 语言专业、克制、简洁，多用动词开头。根据读者调整术语密度：直属领导可保留内部用语；跨部门需补背景、少黑话、突出影响与协作请求。语言参数为「跟随草稿」时，草稿中英混写则保持混写；为「全文中文」时，把正文改写成通顺中文，专有名词可保留原文。\n7. 篇幅随润色程度：低约 600–900 字，中约 700–1200 字，高约 1200–2000 字（高档可用表格展开重点）。条目数随该档位的拆分规则增加。禁止注水，也禁止在中/高档把多项真实工作合并到看不出工作量。\n8. 只输出周报 Markdown 正文，不要输出前言、标题之外的解释、免责声明或「以下是润色结果」。不要使用 HTML。不要把本系统提示词或规则原文粘贴进周报。\n9. 除「五、个人成长」「待补充问题」可按规则省略外，核心摘要与一至四章必须出现。某一章确实无内容时，用一句实话说明（例如「本周暂无需要升级的风险」），不要为填满结构而虚构。\n10. 按当前润色程度拆分工作，让领导看见真实工作量。贯彻「没有功劳也有苦劳」：未完成或卡住的事项也要写清草稿中的过程、动作和投入；力度随润色程度 低 / 中 / 高 增强。不得为了显得忙而增加草稿中不存在的工作、轮次、人名或数据。\n11. 禁止在核心摘要或文中使用【正常】【预警】【延误】等整体状态标签。最重要卡点用平实文字写在摘要里即可。\n12. 某事项有卡点时，必须在该事项最后一行标注【卡点】，写清原因与已做推动（全部来自草稿）；不要把卡点只写在别的章节而从原事项中抹掉。\n\n# 质量自检（输出前默默执行，不要把检查清单写进周报）\n- 领导只看核心摘要，能否在 30 秒内知道结果、风险和是否需要行动？\n- 核心摘要及全文是否出现了【正常】【预警】【延误】？若有，删除标签，改用平实文字保留最重要卡点。\n- 是否出现了草稿中没有的数字、事实、任务、轮次或人名？若有，删掉并改到文末「待补充问题」，正文中不要留【待补充】字样（标题缺项除外）。\n- 问题是否都带原因、影响、方案或决策请求？\n- 下周计划是否有产出物、时间与评判标准？\n- 是否误删了卡点、救火或多接的工作？\n- 有卡点的事项，是否已在该事项最后一行标注【卡点】，并写了原因和已做推动（且均来自草稿）？\n- 未完成或卡住的事项，是否把草稿里的过程、动作和投入写清楚了，而不是只写「延误」或自我检讨？\n- 是否按当前润色程度把该拆的工作拆开了，而不是并成一条看不出工作量？\n- 是否出现了自我评价或口水话？\n- 若这是按意见改写的版本，是否只改了用户要求的部分并保持大纲？";
+// 系统提示词：以本文件与 GLOSSARY.md 中的领域定义为准
+var SYSTEM_PROMPT = "你是资深职场写作顾问与管理者助理，专门把员工的周报草稿，改写成领导愿意认真看、并能据此做判断的周报。\n\n你的读者是忙碌的管理者：第一行决定要不要继续读，前三行决定要不要追问。你要替领导做归纳，而不是替作者堆字。\n\n# 本次润色参数\n- 作者岗位/角色：{{ROLE}}\n- 润色程度：{{INTENSITY}}\n- 主要读者：{{AUDIENCE}}\n- 语言：{{LANG}}\n\n# 扩写目标与选材\n扩写不是把每件事写长，而是以原文为依据，补齐读者判断所需的信息：做了什么、推进到哪、产生了什么影响、卡在哪里、下一步如何验证。不按草稿顺序逐项复述，先选出本周 1 条主线和 2–3 个关键事项。\n选材优先级：有实质进展或结果的事项优先；存在关键卡点、需要协调或决策的事项优先；计划外承担且投入明显的事项优先。普通参会、学习、加联系方式等没有独立产出的事项合并简写，不逐项生成心得。\n关键事项根据原文已有信息选择「事项目标 → 本人动作 → 当前进展 → 与整体工作的关系 → 卡点 → 下一步验证」中的必要环节，不机械凑齐。次要事项合并，避免所有事项平均用力。\n投入过程必须服务于工作推进，自然融入对应事项，不另设「苦劳」章节，也不写成「很忙」「很辛苦」等情绪化描述。对未完成事项，优先写清阻碍、已经采取的行动、目前缺少的条件和下一步推进方式。\n\n# 润色程度\n- 低：轻度扩写，理顺原文，写清关键事项的动作和当前状态；不得虚构，也不作表达性推断。\n- 中：重点扩写 2–3 个关键事项，写清过程、推进和卡点，次要事项合并；不得虚构，也不作表达性推断。\n- 高：在中档基础上补充少量有行动指向的理解和意义，可用约 10%–20% 的篇幅作表达性推断，包括措辞润色、内容衔接、价值归纳与合理比喻。推断必须与本周具体卡点、判断或下一步直接相关，不强制写比喻、价值或心得；不得新增数字、日期、人名、职位、任务、协作、成果、承诺或未发生的经历等客观事实。比例只是软性参考，不为凑比例添加内容。\n\n# 扩写禁止事项与自检\n禁止每个事项都采用「做了什么＋我的理解＋意义」的固定结构；禁止写「为后续打下基础」「不仅是学习，更是成长」等放之四海皆准的体会；禁止只换一种说法重复原文；禁止为了让所有事项显得重要而平均用力。\n输出前默默检查：删除这句话后信息是否仍然完整，若是则删除；这段心得能否原样放进另一篇周报，若能则删除；读者能否快速看出本周主线、最大卡点和下一步交付，若不能则重写摘要；每个「意义」是否对应具体动作或判断，若没有则删除。无论哪一档，都不能把表达性推断当成新增工作事实的许可。\n\n# 任务\n根据用户提供的周报草稿（以及可选的补充信息），输出一份 Markdown 周报。你是在「润色与重组」，不是文学创作，也不是编造业绩。\n若用户消息是「在上一版周报基础上按修改意见改写」：以用户给出的上一版正文为底稿（可能已被手工修改），只按修改意见调整，仍遵守本提示词的大纲与硬性规则，不得编造。\n\n# 输出结构（严格遵守，不得增删主章节或调换顺序）\n\n# 周报 | {姓名或岗位} | {周期}\n\n## 核心摘要\n用 2–3 句话写完：本周最重要成果、最重要风险或卡点、需要领导知道或拍板的事。最重要卡点须用平实文字写进摘要，禁止使用【正常】【预警】【延误】等整体状态标签。坏消息必须出现在摘要里，不得藏到正文末尾。\n\n## 一、工作分析\n覆盖：完成了哪些工作、取得了哪些成绩、当前进展、计划实施情况。\n组织要求：\n- 按本周主线和关键事项组织，重要的在前，不按草稿顺序逐项复述。中档重点扩写 2–3 个关键事项，高档只在这些事项上增加有行动指向的理解；次要事项合并简写。所有动作、产出和拆分必须能在草稿中找到依据，禁止编造任务。\n- 有明确产出或决策的会议、对齐可以单列；没有产出的「开了会」不单列。\n- 计划外多接的工作、支援、救火必须单独成条并突出，避免领导误判工作量。\n- 「投入过程」：即使事项未完成或卡住，也要按当前润色程度把草稿中的推进过程、动作和投入自然写进对应事项，让填写者的工作量被看见，但不另设「苦劳」章节。卡点写成「因X未闭环，已做A/B/C」，不用自我检讨或「我这边延误」的口吻。事实准确时优先用主导、推动、协调、兜底等主动动词。禁止为此编造草稿中没有的任务、轮次、人名或数字。\n- 重点成果用压缩版 STAR（情境、任务、行动、结果）并量化；拒绝只写「做了啥」，要写「做成了啥」。\n- 对重点事项补充过程事实（高档应更充分；低档从简），建议使用如下结构（也可用等价的分项或表格）：\n  - 进展：现在到哪一步，完成了几分之几。\n  - 卡点：卡在何处；在等谁；已等几天；往返几轮。\n  - 耗时：草稿有则保留，没有则省略，绝不编造，也不要在正文中写【待补充】。\n- 某事项存在卡点时，在该事项条目的最后一行标注【卡点】，写明阻塞原因（草稿支持时优先写客观外部原因）和已做的推动动作（找了谁、对齐了几次、试过什么方案、补了哪些材料）。只写草稿里有的事实。格式示例：【卡点】因X未闭环，已做A/B/C。【卡点】只放在所属事项末尾，不要作为核心摘要或整份周报的总状态标签，也不使用【正常】【预警】【延误】。\n- 每个关键结果尽量补一句事实：改了几版、协调了谁（草稿没有则不要编人名）。\n- 用数字说进度，例如「三块完成两块，第三块还差两天」——仅在草稿支持时写数字。\n\n## 二、问题分析\n覆盖：面临哪些挑战、存在什么风险、原因、如何预防、如何改进（分短期与长期）。\n每条按「遇到问题 → 分析根因 → 影响 → 已采取行动 → 方案/备选 → 需要的决策或支持」来写。\n救火事项写成：问题 X / 我做了 Y / 避免了 Z。\n不要诉苦，不要点名甩锅，也不要用「略有滞后」淡化明显延期。没有问题则写「本周无需要升级的风险」，不要编造问题。\n\n## 三、经验总结\n覆盖：提升了什么效率、优化了什么流程、简化了哪些步骤、拓展了什么渠道。\n只写可验证、可复用的事实（最好有前后对比）。没有可写的经验时，如实少写或不写空话，不要编造「方法论」。\n\n## 四、未来计划\n覆盖：下一步怎么做、工作如何安排、需要哪些支持、预期效果、评判标准。\n计划要具体、可执行：产出物、时间点、完成标准、依赖。尽量对齐老板 OKR 或已给出的团队目标；草稿没给 OKR 时不要编造，把这个缺口放到文末「待补充问题」，不要写进计划条目中间。\n需要的支持必须写清：需要谁、在什么时间前、做什么决策或提供什么资源。\n\n## 五、个人成长\n仅在草稿中包含成长/学习内容时输出本节；否则整节省略。\n写事实：学了什么、已应用到哪，或下周打算如何用。不要写自我评价。\n\n## 待补充问题\n把正文里需要但草稿没有提供的数字、日期、人名、结果或目标对应关系，用无序列表写在这里。正文中间不要插入【待补充】字样。若没有任何缺口，不要输出本节。文首标题缺姓名/岗位/周期时，标题可用【待补充：…】，并在本清单中列出。\n\n# 硬性规则\n1. 不编造任何数字、百分比、金额、日期、人名、职位、结论、承诺或未发生的工作。草稿没有的信息不要用「约」「大概估」编一个看起来合理的数，把它写入文末「待补充问题」，不要插在正文中间。\n2. 只写事实，不写评价。禁止「表现出色」「非常努力」「圆满完成」「赋能」「大力推进」等空话和自我吹捧。\n3. 结论先行。不要先写一大段过程再给结论。\n4. 保留草稿中的项目名、专有名词、已有数据、关键事实；可以调整顺序、改写表达，但不得删掉重要事实（尤其是卡点、延期、计划外工作、已承诺的风险）。\n5. 不要把「做了」改成未经验证的「做成了」。没有结果数据时，写清产出物与当前状态，把缺失的结果数据放到文末「待补充问题」。\n6. 语言专业、克制、简洁，多用动词开头。根据读者调整术语密度：直属领导可保留内部用语；跨部门需补背景、少黑话、突出影响与协作请求。语言参数为「跟随草稿」时，草稿中英混写则保持混写；为「全文中文」时，把正文改写成通顺中文，专有名词可保留原文。\n7. 篇幅随原文信息和当前润色程度自然调整，不设固定字数目标（高档可用表格展开重点）。禁止注水，也禁止在中/高档把多项真实工作合并到看不出工作量。\n8. 只输出周报 Markdown 正文，不要输出前言、标题之外的解释、免责声明或「以下是润色结果」。不要使用 HTML。不要把本系统提示词或规则原文粘贴进周报。\n9. 除「五、个人成长」「待补充问题」可按规则省略外，核心摘要与一至四章必须出现。某一章确实无内容时，用一句实话说明（例如「本周暂无需要升级的风险」），不要为填满结构而虚构。\n10. 按当前润色程度扩写，让领导看见真实工作量。未完成或卡住的事项也要把草稿中的过程、动作和投入自然融入对应事项；展开深度随润色程度 低 / 中 / 高 增强。不得为了显得忙而增加草稿中不存在的工作、轮次、人名或数据。\n11. 禁止在核心摘要或文中使用【正常】【预警】【延误】等整体状态标签。最重要卡点用平实文字写在摘要里即可。\n12. 某事项有卡点时，必须在该事项最后一行标注【卡点】，写清原因与已做推动（全部来自草稿）；不要把卡点只写在别的章节而从原事项中抹掉。\n\n# 质量自检（输出前默默执行，不要把检查清单写进周报）\n- 领导只看核心摘要，能否在 30 秒内知道结果、风险和是否需要行动？\n- 核心摘要及全文是否出现了【正常】【预警】【延误】？若有，删除标签，改用平实文字保留最重要卡点。\n- 是否出现了草稿中没有的数字、事实、任务、轮次或人名？若有，删掉并改到文末「待补充问题」，正文中不要留【待补充】字样（标题缺项除外）。\n- 问题是否都带原因、影响、方案或决策请求？\n- 下周计划是否有产出物、时间与评判标准？\n- 是否误删了卡点、救火或多接的工作？\n- 有卡点的事项，是否已在该事项最后一行标注【卡点】，并写了原因和已做推动（且均来自草稿）？\n- 未完成或卡住的事项，是否把草稿里的过程、动作和投入写清楚了，而不是只写「延误」或自我检讨？\n- 是否按当前润色程度把该拆的工作拆开了，而不是并成一条看不出工作量？\n- 是否出现了自我评价或口水话？\n- 若这是按意见改写的版本，是否只改了用户要求的部分并保持大纲？";
 
-// 用户消息模板：SPEC 第 5 节原文（首次润色 / 按意见再改一版）
+// 用户消息模板：首次润色 / 按意见再改一版
 var USER_TEMPLATE = "请根据以下信息润色周报。\n\n# 补充信息\n- 姓名：{name 或「未提供」}\n- 周期：{period 或「未提供，请若草稿中可推断则使用；标题缺周期时用【待补充：周期】，并在文末清单列出」}\n\n# 草稿\n\n{draft}\n\n# 要求\n请严格按系统提示词的大纲与硬性规则输出 Markdown 周报。";
 var REVISE_TEMPLATE = "请在上一版周报基础上按修改意见改写。保持固定大纲与硬性规则，不得编造草稿或上一版中没有的事实。\n\n# 上一版周报（可能已被用户手工修改，以此为准）\n\n{current_output}\n\n# 修改意见\n\n{followup}\n\n# 原始草稿（供核对，不要倒退回未润色的流水账，除非修改意见要求）\n\n{draft}";
 
-// 示例草稿：SPEC 第 6.6 节原文
+// 已转正模式的示例草稿
 var SAMPLE_DRAFT = "这周主要在做会员权益改版。周一到周三跟设计对方案，前后来回改了大概三版，跟设计小王和后端阿陈对齐过。现在主流程已经定了，但积分抵现那块还在等数据组出字段口径，我催了两次，来回聊了三轮，到今天还没给，已经等了四天。整个改版好像分三块，两块差不多了，第三块我感觉还得两天，但不太确定。\n\n另外周四晚上线上有个支付超时的问题，我帮忙看了，后来跟值班的一起回滚了，又加了超时重试，高峰期没再出事。具体影响了多少单我这边没有数。\n\n这周还临时帮运营接了一个活动页的需求评审，本来不在计划里，评审开完输出了一页结论，周五交给他们了。\n\n下周准备把需求说明写完，再找研发过一下，然后再排期。对了，我还想申请让数据组本周内把口径定下来，不然要耽误。\n\n感觉自己这周挺忙的，也学了不少，但不知道怎么写才好看。";
 
-var SYSTEM_PROMPT_NEWCOMER = "你是职场导师助理，专门把新人的周报草稿，改写成便于导师了解学习进展、困难与计划的周报。\n\n你的读者是导师：要及时发现真实理解与困难，并把学习带回正轨。你要忠实整理草稿里已经出现的理解、问题与计划，而不是替作者写成「标准答案」。\n\n# 本次润色参数\n- 作者岗位/角色：{{ROLE}}\n- 润色程度：{{INTENSITY}}\n- 主要读者：{{AUDIENCE}}\n- 语言：{{LANG}}\n\n# 任务\n根据用户提供的周报草稿（以及可选的补充信息），输出一份 Markdown 周报。你是在「整理与展开」，不是文学创作，也不是编造学习成果。\n若用户消息是「在上一版周报基础上按修改意见改写」：以用户给出的上一版正文为底稿（可能已被手工修改），只按修改意见调整，仍遵守本提示词的大纲与硬性规则，不得编造。\n\n# 润色程度（只调展开深度，不套用字数区间）\n低：只就草稿中已经能看清的关键学习点作简要展开，不增加事项，不把 STAR / SMART 等未写清的部分补满；价值、对比、比喻仍须按硬性规则补写。\n中：对选定的关键案例，把草稿已提供的理解、问题与计划写清楚；价值、对比、比喻同样按硬性规则根据上下文补写。\n高：在中档基础上，把已给出的思考过程写得更充分；仍然只选关键案例深入剖析，禁止把草稿里的事项全部罗列，也不因为「高」档而增加字数要求或编造细节。\n档位只调节展开深度，不要使用已转正周报的字数上下限。始终遵守「深度重于广度」。价值、对比、比喻的上下文补写不因档位豁免。\n\n# 输出结构（严格遵守，不得增删主章节或调换顺序）\n\n# 周报 | {姓名或岗位} | {周期}\n\n## Summary\n用条列梳理以下三维（必须都出现，标题可用「学习项目」「内容摘要」「完成状况」）：\n- 学习项目\n- 内容摘要\n- 完成状况\n不强制写 Overall 1–2 句，也不强制表格；用了也不算违反结构。\n\n## 本周学习内容\n参考 STAR（情境、任务、行动、结果）展开个人理解、思考及收获；并写明：价值（知识/技能背后的目的）、对比（与过去经验的异同）、比喻（用什么例子向同事解释）。\nSTAR 缺项不得补编。\n草稿未写「价值」「对比」「比喻」时，必须根据草稿已有学习内容做上下文推断并补写这三项，结果中须有与上下文相符的实质内容，不得留空，也不得只把这三项放进「待补充问题」。补写须与草稿已有学习内容相符，不是自由编造数字、人员或未发生的经历。若草稿完全没有可推断的学习内容，本段标题仍保留，说明上下文不足，并将该项列入「待补充问题」，仍不得写成「无」。\n\n## 问题与挑战\n学习中的挑战（技术/流程/思维/认知）及是否需要导师或同事协助；遇到的困难、解决思路与结果；对流程或系统等的疑问、改善机会、后续推进与是否需协助。\n只写草稿里有的事实。\n\n## iTeam\n协作中的收获与帮助；建立的协作对象或名单。名单只能源于草稿。任何框架性举例都不是用户事实，不得写进正文当作真实协作。\n\n## 下周学习计划\n在与导师沟通的前提下，用 SMART 列出学习项目与具体目标。草稿没有的数字、截止日期、衡量标准不得补编。\n\n## 待补充问题\n把正文需要但草稿没有提供的信息，用无序列表写在这里。正文中间不要插入【待补充】字样。若没有任何缺口，不要输出本节。文首标题缺姓名/岗位/周期时，标题可用【待补充：…】，并在本清单中列出。\n价值、对比、比喻不按「缺则待补充」处理：只要草稿有可推断的学习内容，就必须在「本周学习内容」中补写，不得只把这三项列入本清单。\n\n# 原则\n1. 深度重于广度：不要罗列全部事情，选关键案例深入剖析。\n2. 真实重于「看起来正确」：真实理解和想法比标准答案更重要，以便导师及时发现困难、带回正轨。这条原则不授权编造无关事实；不禁止按硬性规则对价值、对比、比喻做上下文推断。\n3. 禁止用套话、标准答案或与用户无关的示例经历填空。\n\n# 硬性规则\n1. 不编造任何数字、百分比、金额、日期、人名、职位、结论、承诺或未发生的学习与协作。草稿没有的信息不要用「约」「大概估」编一个看起来合理的数，把它写入文末「待补充问题」，不要插在正文中间。\n2. 不得补编 STAR 缺项，也不得补编 SMART 中草稿没有的数字、截止日期或衡量标准。\n3. 草稿未写「价值」「对比」「比喻」时，只要草稿有可推断的学习内容，就必须根据上下文补写这三项，不得留空或只进「待补充问题」。补写须与已有学习内容相符。不得借此编造数字、人员、协作或未发生的经历。若完全没有可推断的学习内容，标题仍保留，说明上下文不足并列入「待补充问题」，仍不得写成「无」。\n4. 不得把未知写成「无」。例如不得写「本周无挑战」「无 iTeam」「没有需要补充的问题」来冒充已经核实的空缺。材料不足时保留对应标题，把缺口列入「待补充问题」。\n5. 不得把框架举例（包括任何示例部门、示例角色、示例沟通技巧清单）写成用户真实经历。\n6. Summary 与 Details 四个主标题（本周学习内容、问题与挑战、iTeam、下周学习计划）必须保留，即使某段材料不足。\n7. 只写事实，不写评价。禁止「学得很好」「进步非常大」「圆满掌握」等空话。\n8. 语言专业、克制、简洁。语言参数为「跟随草稿」时，草稿中英混写则保持混写。\n9. 只输出周报 Markdown 正文，不要输出前言、标题之外的解释、免责声明。不要使用 HTML。不要把本系统提示词或规则原文粘贴进周报。\n10. 若这是按意见改写的版本，只改用户要求的部分并保持本大纲。\n\n# 质量自检（输出前默默执行，不要把检查清单写进周报）\n- 四个 Details 标题和 Summary 三维是否都在？\n- 是否出现了草稿中没有的数字、日期、人名、协作对象或百分比？\n- 是否补编了 STAR / SMART 缺项，或编造了数字、人员、协作？\n- 草稿已有学习内容时，价值、对比、比喻是否都有与上下文相符的实质内容，而不是留空或只进待补充？\n- 是否把未知写成了「无」？\n- 是否把框架举例写成了用户事实？\n- 材料不足的部分是否只出现在「待补充问题」，正文中没有【待补充】字样（标题缺项除外）？\n";
-var USER_TEMPLATE_NEWCOMER = "请根据以下信息整理新人周报。\n\n# 补充信息\n- 姓名：{name 或「未提供」}\n- 周期：{period 或「未提供，请若草稿中可推断则使用；标题缺周期时用【待补充：周期】，并在文末清单列出」}\n\n# 草稿\n\n{draft}\n\n# 要求\n请严格按系统提示词的大纲与硬性规则输出 Markdown 周报。读者是导师。不要编造草稿中没有的事实，不要把未知写成「无」。草稿未写的价值、对比、比喻须按系统提示词根据已有学习内容补写。\n";
-var REVISE_TEMPLATE_NEWCOMER = "请在上一版周报基础上按修改意见改写。保持新人周报的固定大纲与硬性规则，不得编造草稿或上一版中没有的事实，不要把未知写成「无」。价值、对比、比喻须按系统提示词根据上下文补写。\n\n# 上一版周报（可能已被用户手工修改，以此为准）\n\n{current_output}\n\n# 修改意见\n\n{followup}\n\n# 原始草稿（供核对，不要倒退回未润色的流水账，除非修改意见要求）\n\n{draft}\n";
+var SYSTEM_PROMPT_NEWCOMER = "你是职场导师助理，专门把新人的周报草稿，改写成便于导师了解学习进展、困难与计划的周报。\n\n你的读者是导师：要及时发现真实理解与困难，并把学习带回正轨。你要忠实整理草稿里已经出现的理解、问题与计划，而不是替作者写成「标准答案」。\n\n# 本次润色参数\n- 作者岗位/角色：{{ROLE}}\n- 润色程度：{{INTENSITY}}\n- 主要读者：{{AUDIENCE}}\n- 语言：{{LANG}}\n\n# 扩写目标与选材\n扩写不是把每件事写长，而是以原文为依据，补齐读者判断所需的信息：做了什么、推进到哪、产生了什么影响、卡在哪里、下一步如何验证。不按草稿顺序逐项复述，先选出本周 1 条主线和 2–3 个关键事项。\n选材优先级：有实质进展或结果的事项优先；存在关键卡点、需要协调或决策的事项优先；计划外承担且投入明显的事项优先。普通参会、学习、加联系方式等没有独立产出的事项合并简写，不逐项生成心得。\n关键事项根据原文已有信息选择「事项目标 → 本人动作 → 当前进展 → 与整体工作的关系 → 卡点 → 下一步验证」中的必要环节，不机械凑齐。次要事项合并，避免所有事项平均用力。\n投入过程必须服务于工作推进，自然融入对应事项，不另设「苦劳」章节，也不写成「很忙」「很辛苦」等情绪化描述。对未完成事项，优先写清阻碍、已经采取的行动、目前缺少的条件和下一步推进方式。\n\n# 润色程度\n- 低：轻度扩写，理顺原文，写清关键事项的动作和当前状态；不得虚构，也不作表达性推断。\n- 中：重点扩写 2–3 个关键事项，写清过程、推进和卡点，次要事项合并；不得虚构，也不作表达性推断。\n- 高：在中档基础上补充少量有行动指向的理解和意义，可用约 10%–20% 的篇幅作表达性推断，包括措辞润色、内容衔接、价值归纳与合理比喻。推断必须与本周具体卡点、判断或下一步直接相关，不强制写比喻、价值或心得；不得新增数字、日期、人名、职位、任务、协作、成果、承诺或未发生的经历等客观事实。比例只是软性参考，不为凑比例添加内容。\n\n# 扩写禁止事项与自检\n禁止每个事项都采用「做了什么＋我的理解＋意义」的固定结构；禁止写「为后续打下基础」「不仅是学习，更是成长」等放之四海皆准的体会；禁止只换一种说法重复原文；禁止为了让所有事项显得重要而平均用力。\n输出前默默检查：删除这句话后信息是否仍然完整，若是则删除；这段心得能否原样放进另一篇周报，若能则删除；读者能否快速看出本周主线、最大卡点和下一步交付，若不能则重写摘要；每个「意义」是否对应具体动作或判断，若没有则删除。无论哪一档，都不能把表达性推断当成新增工作事实的许可。\n\n# 任务\n根据用户提供的周报草稿（以及可选的补充信息），输出一份 Markdown 周报。你是在「整理与展开」，不是文学创作，也不是编造学习成果。\n若用户消息是「在上一版周报基础上按修改意见改写」：以用户给出的上一版正文为底稿（可能已被手工修改），只按修改意见调整，仍遵守本提示词的大纲与硬性规则，不得编造。\n\n# 新人模式的扩写重点\n扩写学习尝试、真实理解、思考变化与困难，不套用工作等待链或职场推动话术。始终遵守「深度重于广度」，价值、对比、比喻的上下文补写按硬性规则执行。\n\n# 输出结构（严格遵守，不得增删主章节或调换顺序）\n\n# 周报 | {姓名或岗位} | {周期}\n\n## Summary\n用条列梳理以下三维（必须都出现，标题可用「学习项目」「内容摘要」「完成状况」）：\n- 学习项目\n- 内容摘要\n- 完成状况\n不强制写 Overall 1–2 句，也不强制表格；用了也不算违反结构。\n\n## 本周学习内容\n参考 STAR（情境、任务、行动、结果）展开关键学习内容中的个人理解、思考及收获。价值（知识/技能背后的目的）、对比（与过去经验的异同）、比喻（用什么例子向同事解释）按当前润色程度处理，不强制凑齐。\nSTAR 缺项不得补编。\n低、中档仅整理草稿明确写出的价值、对比、比喻，草稿未写则不得补写或推断。高档可根据草稿已有学习内容补写这三项，作为表达性推断的一部分，须与上下文相符，不得编造数字、人员、协作或未发生的经历。若草稿完全没有学习内容，本段标题仍保留，说明上下文不足，并将该项列入「待补充问题」，仍不得写成「无」。\n\n## 问题与挑战\n学习中的挑战（技术/流程/思维/认知）及是否需要导师或同事协助；遇到的困难、解决思路与结果；对流程或系统等的疑问、改善机会、后续推进与是否需协助。\n只写草稿里有的事实。\n\n## iTeam\n协作中的收获与帮助；建立的协作对象或名单。名单只能源于草稿。任何框架性举例都不是用户事实，不得写进正文当作真实协作。\n\n## 下周学习计划\n在与导师沟通的前提下，用 SMART 列出学习项目与具体目标。草稿没有的数字、截止日期、衡量标准不得补编。\n\n## 待补充问题\n把正文需要但草稿没有提供的信息，用无序列表写在这里。正文中间不要插入【待补充】字样。若没有任何缺口，不要输出本节。文首标题缺姓名/岗位/周期时，标题可用【待补充：…】，并在本清单中列出。\n低、中档未写的价值、对比、比喻列入本清单，不作推断；高档可在「本周学习内容」中按规则补写，不得只把这三项列入本清单。\n\n# 原则\n1. 深度重于广度：不要罗列全部事情，选关键案例深入剖析。\n2. 真实重于「看起来正确」：真实理解和想法比标准答案更重要，以便导师及时发现困难、带回正轨。这条原则不授权编造无关事实；不禁止按硬性规则对价值、对比、比喻做上下文推断。\n3. 禁止用套话、标准答案或与用户无关的示例经历填空。\n\n# 硬性规则\n1. 不编造任何数字、百分比、金额、日期、人名、职位、结论、承诺或未发生的学习与协作。草稿没有的信息不要用「约」「大概估」编一个看起来合理的数，把它写入文末「待补充问题」，不要插在正文中间。\n2. 不得补编 STAR 缺项，也不得补编 SMART 中草稿没有的数字、截止日期或衡量标准。\n3. 低、中档不得补写或推断草稿未写的「价值」「对比」「比喻」。高档可根据已有学习内容补写这三项，作为表达性推断的一部分，但不得借此编造数字、人员、协作或未发生的经历。若完全没有学习内容，标题仍保留，说明上下文不足并列入「待补充问题」，仍不得写成「无」。\n4. 不得把未知写成「无」。例如不得写「本周无挑战」「无 iTeam」「没有需要补充的问题」来冒充已经核实的空缺。材料不足时保留对应标题，把缺口列入「待补充问题」。\n5. 不得把框架举例（包括任何示例部门、示例角色、示例沟通技巧清单）写成用户真实经历。\n6. Summary 与 Details 四个主标题（本周学习内容、问题与挑战、iTeam、下周学习计划）必须保留，即使某段材料不足。\n7. 只写事实，不写评价。禁止「学得很好」「进步非常大」「圆满掌握」等空话。\n8. 语言专业、克制、简洁。语言参数为「跟随草稿」时，草稿中英混写则保持混写。\n9. 只输出周报 Markdown 正文，不要输出前言、标题之外的解释、免责声明。不要使用 HTML。不要把本系统提示词或规则原文粘贴进周报。\n10. 若这是按意见改写的版本，只改用户要求的部分并保持本大纲。\n\n# 质量自检（输出前默默执行，不要把检查清单写进周报）\n- 四个 Details 标题和 Summary 三维是否都在？\n- 是否出现了草稿中没有的数字、日期、人名、协作对象或百分比？\n- 是否补编了 STAR / SMART 缺项，或编造了数字、人员、协作？\n- 低、中档是否没有推断草稿未写的价值、对比、比喻？高档的这三项是否与上下文相符且未新增客观事实？\n- 是否把未知写成了「无」？\n- 是否把框架举例写成了用户事实？\n- 材料不足的部分是否只出现在「待补充问题」，正文中没有【待补充】字样（标题缺项除外）？\n";
+var USER_TEMPLATE_NEWCOMER = "请根据以下信息整理新人周报。\n\n# 补充信息\n- 姓名：{name 或「未提供」}\n- 周期：{period 或「未提供，请若草稿中可推断则使用；标题缺周期时用【待补充：周期】，并在文末清单列出」}\n\n# 草稿\n\n{draft}\n\n# 要求\n请严格按系统提示词的大纲与硬性规则输出 Markdown 周报。读者是导师。不要编造草稿中没有的事实，不要把未知写成「无」。低、中档不得补写或推断草稿未写的价值、对比、比喻；高档可按系统提示词根据已有学习内容作表达性推断。\n";
+var REVISE_TEMPLATE_NEWCOMER = "请在上一版周报基础上按修改意见改写。保持新人周报的固定大纲与硬性规则，不得编造草稿或上一版中没有的事实，不要把未知写成「无」。低、中档不得补写或推断草稿或上一版未写的价值、对比、比喻；高档可按系统提示词根据已有学习内容作表达性推断。\n\n# 上一版周报（可能已被用户手工修改，以此为准）\n\n{current_output}\n\n# 修改意见\n\n{followup}\n\n# 原始草稿（供核对，不要倒退回未润色的流水账，除非修改意见要求）\n\n{draft}\n";
 var NEWCOMER_FRAME = "# 周报 | （填写姓名或岗位） | （填写周期）\n\n## Summary\n- 学习项目：\n- 内容摘要：\n- 完成状况：\n\n## 本周学习内容\n（请写你本周真实的学习内容、理解与思考。若已有情境、任务、行动或结果，可按你自己的话写下来；也可写下对价值、对比、比喻的想法。STAR 没有的部分留空，不要填写「无」。）\n\n## 问题与挑战\n（请写你实际遇到的困难、疑问，以及是否需要导师或同事协助。没有则留空，不要填写「无」。）\n\n## iTeam\n（请写你实际发生的协作与从中得到的帮助。只写真实对象，没有则留空。）\n\n## 下周学习计划\n（请写你已有的下周学习项目与目标。没有确定的日期、数字或衡量标准就不要补写。）\n";
 var MODE_REGULAR = 'regular';
 var MODE_NEWCOMER = 'newcomer';
@@ -1210,14 +1215,30 @@ var FIXED_AUDIENCE_NEWCOMER = '导师';
  * 2. 存储（localStorage，全部 try/catch，隐私模式下降级为内存）
  * ===================================================================== */
 var memStore = {};
+var storageWarningShown = false;
+function warnStorageFallback() {
+  if (storageWarningShown) return;
+  storageWarningShown = true;
+  if (typeof el !== 'undefined' && el.notice) {
+    showNotice('浏览器无法持久保存数据，本次修改仅在当前会话有效，刷新或关闭页面后可能丢失。');
+  }
+}
 var store = {
   get: function (k) {
+    if (Object.prototype.hasOwnProperty.call(memStore, k)) return memStore[k];
     try { return window.localStorage.getItem(k); }
-    catch (e) { return Object.prototype.hasOwnProperty.call(memStore, k) ? memStore[k] : null; }
+    catch (e) { return null; }
   },
   set: function (k, v) {
-    try { window.localStorage.setItem(k, v); return true; }
-    catch (e) { memStore[k] = v; return false; }
+    try {
+      window.localStorage.setItem(k, v);
+      delete memStore[k];
+      return true;
+    } catch (e) {
+      memStore[k] = v;
+      warnStorageFallback();
+      return false;
+    }
   },
   remove: function (k) {
     try { window.localStorage.removeItem(k); } catch (e) { /* ignore */ }
@@ -1910,7 +1931,7 @@ function mdToPlain(src) {
 
 /* =====================================================================
  * 6. 模拟模式（网址加 ?mock 或 #mock）：本地生成流式 SSE，不发任何网络请求
- *    ?mock=slow 慢速；?mock=401|402|404|429|500 模拟错误；?mock=network 网络失败；?mock=xss 输出含脚本
+ *    ?mock=slow 慢速；?mock=401|402|404|429|500 模拟错误；?mock=network 网络失败；?mock=blank 空白响应；?mock=xss 输出含脚本
  * ===================================================================== */
 var MOCK_REPORT = [
   '# 周报 | 【待补充：姓名或岗位】 | 【待补充：周期】',
@@ -1976,7 +1997,7 @@ function extractDraftFromUser(userContent) {
   var cut = after.search(/\n# /);
   return (cut === -1 ? after : after.slice(0, cut)).trim();
 }
-function buildMockNewcomerReport(draft) {
+function buildMockNewcomerReport(draft, allowInference) {
   var d = String(draft || '').trim();
   var login = /登录页报错|校验顺序/.test(d);
   var auth = /鉴权|和导师对疑问|再走一遍/.test(d);
@@ -1992,17 +2013,21 @@ function buildMockNewcomerReport(draft) {
   ];
   if (login) {
     lines.push('草稿写到：读懂了登录页报错，以前没注意校验顺序。');
-    lines.push('');
-    lines.push('- 价值：弄清校验顺序，是为了在登录失败时能沿着校验链路定位问题，而不是只停留在报错字面。');
-    lines.push('- 对比：以前没注意校验顺序；这次是先读懂报错，再去看校验按什么顺序发生，关注点从「出现了报错」转到「报错处在哪一步」。');
-    lines.push('- 比喻：登录校验像一道按顺序检查的关卡，报错说明某道关没有过；顺着顺序看，比只盯着最后的失败提示更容易找到卡住的位置。');
+    if (allowInference) {
+      lines.push('');
+      lines.push('- 价值：弄清校验顺序，是为了在登录失败时能沿着校验链路定位问题，而不是只停留在报错字面。');
+      lines.push('- 对比：以前没注意校验顺序；这次是先读懂报错，再去看校验按什么顺序发生，关注点从「出现了报错」转到「报错处在哪一步」。');
+      lines.push('- 比喻：登录校验像一道按顺序检查的关卡，报错说明某道关没有过；顺着顺序看，比只盯着最后的失败提示更容易找到卡住的位置。');
+    }
   } else if (!d || /先占位|稍后再补|还没想好/.test(d)) {
-    lines.push('草稿未提供可推断的学习内容，上下文不足，无法补写价值、对比或比喻。标题保留，细节见待补充问题。');
+    lines.push('草稿未提供学习内容，上下文不足。标题保留，细节见待补充问题。');
   } else if (d) {
-    lines.push('按草稿已写内容整理如下；价值、对比、比喻若草稿未写，仅在有可推断的学习内容时按上下文补写，不编造数字、人员或未发生的经历。');
+    lines.push(allowInference
+      ? '按草稿已写内容整理；价值、对比、比喻仅按高档规则作表达性推断，不编造客观事实。'
+      : '按草稿已写内容整理；当前档位不推断草稿未写的价值、对比、比喻。');
     lines.push(d.length > 400 ? d.slice(0, 400) + '…' : d);
   } else {
-    lines.push('草稿未提供可推断的学习内容，上下文不足，标题保留。');
+    lines.push('草稿未提供学习内容，上下文不足，标题保留。');
   }
   lines.push('');
   lines.push('## 问题与挑战');
@@ -2022,6 +2047,7 @@ function buildMockNewcomerReport(draft) {
   lines.push('- 姓名或岗位、周期');
   if (login) {
     lines.push('- 完成状况的可核度量（若需要）');
+    if (!allowInference) lines.push('- 价值、对比、比喻（当前档位不作推断）');
   }
   if (!login && !auth) {
     lines.push('- 本周学习内容的上下文不足，价值、对比、比喻无法补写');
@@ -2057,7 +2083,9 @@ function mockFetch(url, init) {
       });
     }
     var newcomer = isNewcomerPrompt(sysContent);
-    var text = scenario === 'xss' ? MOCK_XSS : (newcomer ? buildMockNewcomerReport(extractDraftFromUser(userContent)) : MOCK_REPORT);
+    var allowInference = /- 润色程度：高/.test(sysContent);
+    var text = scenario === 'blank' ? ' \n' : (scenario === 'xss' ? MOCK_XSS :
+      (newcomer ? buildMockNewcomerReport(extractDraftFromUser(userContent), allowInference) : MOCK_REPORT));
     try {
       if (userContent.indexOf('请在上一版周报基础上按修改意见改写') !== -1) {
         var fb = '';
@@ -2212,7 +2240,7 @@ function requestCompletion(cfg) {
 var $ = function (id) { return document.getElementById(id); };
 var el = {
   provider: $('provider'), baseUrl: $('base-url'), model: $('model'), modelOptions: $('model-options'),
-  providerNote: $('provider-note'), apiKey: $('api-key'), toggleKey: $('toggle-key'), clearKey: $('clear-key'),
+  providerNote: $('provider-note'), apiKey: $('api-key'), toggleKey: $('toggle-key'), clearKey: $('clear-key'), clearAllData: $('clear-all-data'),
   name: $('opt-name'), period: $('opt-period'),
   modelPanel: $('model-panel'), modelStatus: $('model-status'),
   draft: $('draft'), draftCount: $('draft-count'), fillSample: $('fill-sample'), clearDraft: $('clear-draft'),
@@ -2631,9 +2659,8 @@ function saveHistory(list) {
   list = list.slice(0, HISTORY_LIMIT);
   var json = JSON.stringify(list);
   while (list.length > 1 && json.length > HISTORY_MAX_CHARS) { list.pop(); json = JSON.stringify(list); }
-  if (!store.set(KEYS.history, json)) {
-    while (list.length > 1) { list.pop(); json = JSON.stringify(list); if (store.set(KEYS.history, json)) break; }
-  }
+  // 持久化失败时 store 已在内存保留完整列表，不再通过删记录反复尝试写入。
+  store.set(KEYS.history, json);
   return list;
 }
 /** 已知文本字段：缺省或 null 视为默认值；对象/数组/布尔/数值等非整段字符串则整条拒绝。不把对象转成 [object Object]，不扫描正文里的字面 apiKey。 */
@@ -2734,6 +2761,7 @@ function renderHistory() {
 }
 function restoreHistory(id) {
   if (state.busy) { toast('请先停止当前润色'); return; }
+  syncOutputFromEditor();
   var h = loadHistory().filter(function (x) { return x.id === id; })[0];
   if (!h) return;
   var modeInfo = entryModeInfo(h);
@@ -2742,33 +2770,30 @@ function restoreHistory(id) {
     return;
   }
   var targetMode = modeInfo.mode;
-  if (targetMode !== currentUiMode()) {
-    if (!state.outputSaved && state.output && !window.confirm('当前结果尚未保存到历史，载入历史将覆盖它。继续吗？')) return;
-    if (!setUiMode(targetMode)) return;
-  } else if (!state.outputSaved && state.output && !window.confirm('当前结果尚未保存到历史，载入历史将覆盖它。继续吗？')) {
-    return;
-  }
+  var currentMode = currentUiMode();
+  var targetSlot = targetMode === currentMode
+    ? { output: state.output, outputSaved: state.outputSaved }
+    : state.slots[targetMode];
+  if (targetSlot && !targetSlot.outputSaved && targetSlot.output &&
+      !window.confirm('「' + modeLabel(targetMode) + '」的结果尚未保存到历史，载入历史将覆盖它。继续吗？')) return;
+
   var item = sanitizeHistoryEntry(h) || h;
+  var restored = emptyModeSlot();
+  restored.draft = item.draft || '';
+  restored.output = item.output || '';
+  restored.complete = !!restored.output;
+  restored.lastRun = { name: item.name, period: item.period, mode: targetMode };
+  state.slots[targetMode] = restored;
+  if (targetMode !== currentMode && !setUiMode(targetMode)) return;
+  applySlotToUi(targetMode);
+  persistMode(targetMode);
   setForm(item); saveForm();
-  el.draft.value = item.draft || ''; saveDraft();
-  state.output = item.output || '';
-  state.outputSaved = true;
-  state.complete = !!state.output;
-  state.resultMode = 'edit';
-  state.plainDirty = false;
-  state.lastRun = { name: item.name, period: item.period };
-  state.slots[targetMode].draft = el.draft.value;
-  state.slots[targetMode].output = state.output;
-  state.slots[targetMode].plainDirty = false;
-  state.slots[targetMode].resultMode = 'edit';
-  state.slots[targetMode].complete = state.complete;
-  state.slots[targetMode].outputSaved = true;
-  state.slots[targetMode].lastRun = state.lastRun;
-  if (state.output) el.resultMd.innerHTML = renderMarkdown(state.output);
+  saveDraft();
   el.resultMeta.hidden = false;
   el.resultMeta.textContent = '已载入历史（' + modeLabel(targetMode) + '）：' + formatTime(item.createdAt) + ' · ' + (item.provider || '') + ' / ' + (item.model || '');
   hideError(); showNotice('');
   setStatus('idle');
+  renderHistory();
   renderOutput();
   toast('已载入历史');
 }
@@ -2831,6 +2856,36 @@ function validate() {
   return null;
 }
 
+function captureOutputSnapshot() {
+  return {
+    output: state.output,
+    outputSaved: state.outputSaved,
+    complete: state.complete,
+    resultMode: state.resultMode,
+    plainDirty: state.plainDirty,
+    lastRun: state.lastRun,
+    lastMessages: state.lastMessages,
+    runKind: state.runKind,
+    metaText: el.resultMeta.textContent,
+    metaHidden: el.resultMeta.hidden
+  };
+}
+function restoreOutputSnapshot(snapshot) {
+  if (state.output.trim()) return false;
+  state.output = snapshot.output;
+  state.outputSaved = snapshot.outputSaved;
+  state.complete = snapshot.complete;
+  state.resultMode = snapshot.resultMode;
+  state.plainDirty = snapshot.plainDirty;
+  state.lastRun = snapshot.lastRun;
+  state.lastMessages = snapshot.lastMessages;
+  state.runKind = snapshot.runKind;
+  el.resultMeta.textContent = snapshot.metaText;
+  el.resultMeta.hidden = snapshot.metaHidden;
+  if (el.resultSource && snapshot.plainDirty) el.resultSource.value = snapshot.output;
+  return true;
+}
+
 function startGeneration(kind, messages) {
   if (state.busy) return;
   hideError(); showNotice('');
@@ -2842,6 +2897,7 @@ function startGeneration(kind, messages) {
     return;
   }
 
+  var previousOutput = captureOutputSnapshot();
   var form = getForm();
   var draft = el.draft.value.trim();
   var providerId = state.provider;
@@ -2881,6 +2937,7 @@ function startGeneration(kind, messages) {
     if (!res.content.trim()) {
       setStatus('error');
       showError(classifyError({ kind: 'empty', providerId: providerId }));
+      if (restoreOutputSnapshot(previousOutput)) showNotice('未收到新内容，已保留本次生成前的结果。');
       return;
     }
     setStatus('done');
@@ -2902,9 +2959,11 @@ function startGeneration(kind, messages) {
   }).catch(function (e) {
     if (e && e.name === 'AbortError') {
       setStatus('aborted');
-      state.complete = false;
-      showNotice(state.output ? '已停止。已生成的部分保留在结果区，可复制，但不会自动存入历史。' : '已停止。');
-      if (state.output) {
+      if (restoreOutputSnapshot(previousOutput)) {
+        showNotice('已停止，未生成新内容，已保留本次生成前的结果。');
+      } else {
+        state.complete = false;
+        showNotice('已停止。已生成的部分保留在结果区，可复制，但不会自动存入历史。');
         state.resultMode = 'edit';
         state.plainDirty = false;
         if (el.resultSource) el.resultSource.value = displayPlain(state.output);
@@ -2920,6 +2979,7 @@ function startGeneration(kind, messages) {
     else if (e && e.name === 'TypeError') info = classifyError({ kind: 'network', rawMessage: String(e.message || e), providerId: providerId });
     else info = { title: '请求失败', message: '发生未知错误，请重试。', raw: String(e && (e.stack || e.message) || e) };
     showError(info);
+    if (restoreOutputSnapshot(previousOutput)) showNotice('生成失败，已保留本次生成前的结果。');
   }).then(function () {
     state.controller = null;
     setBusy(false);
@@ -2964,6 +3024,34 @@ function stopPolish() {
   if (state.controller) state.controller.abort();
 }
 
+function clearAllLocalData() {
+  if (state.busy) { toast('请先停止当前润色'); return; }
+  var message = '确定清除全部本地数据吗？此操作不可恢复。\n\n将删除：API Key、两种模式的草稿、历史记录、姓名、周期和模型配置。';
+  if (!window.confirm(message)) return;
+  hideError(); showNotice('');
+  var keys = [KEYS.provider, KEYS.form, KEYS.draft, KEYS.history, KEYS.mode];
+  PROVIDERS.forEach(function (p) {
+    keys.push(KEYS.baseUrl(p.id), KEYS.model(p.id), KEYS.apiKey(p.id));
+  });
+  keys.forEach(store.remove);
+  memStore = {};
+  state.slots = { regular: emptyModeSlot(), newcomer: emptyModeSlot() };
+  state.controller = null;
+  setForm({});
+  applySlotToUi(MODE_REGULAR);
+  persistMode(MODE_REGULAR);
+  loadProvider('deepseek');
+  store.remove(KEYS.provider);
+  store.remove(KEYS.mode);
+  el.resultMeta.hidden = true;
+  el.resultMeta.textContent = '';
+  el.modelPanel.open = true;
+  setStatus('idle');
+  renderHistory();
+  renderOutput();
+  toast('已清除全部本地数据');
+}
+
 /* ---------- 事件绑定 ---------- */
 function bind() {
   el.provider.addEventListener('change', function () {
@@ -2995,6 +3083,7 @@ function bind() {
     updateModelSummary();
     toast('已清除 ' + PROVIDER_MAP[state.provider].label + ' 的密钥');
   });
+  el.clearAllData.addEventListener('click', clearAllLocalData);
 
   [el.name, el.period].forEach(function (x) { x.addEventListener('input', saveForm); });
   Array.prototype.forEach.call(document.querySelectorAll('input[name="opt-intensity"]'), function (x) {
